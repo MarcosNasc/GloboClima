@@ -1,0 +1,157 @@
+﻿@page "/"
+@using GloboClima.Blazor.Models
+@using GloboClima.Blazor.Services
+@using MudBlazor
+@inject WeatherService WeatherService
+@inject ISnackbar Snackbar
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<MudBreakpointProvider OnBreakpointChanged="OnBreakpointChanged" />
+
+<MudGrid Justify="Justify.Center" AlignItems="AlignItems.Center" Style="min-height: 80vh;">
+    <MudItem xs="12" sm="8" md="10" lg="10">
+        <MudPaper Class="pa-4 mb-4" Elevation="2">
+            <h3 class="text-center">Consulta de Clima por Cidade</h3>
+            <MudTextField @bind-Value="city" Label="Digite o nome da cidade" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Cloud" Class="mb-2" />
+            <MudButton OnClick="GetWeatherAsync" Color="Color.Primary" Variant="Variant.Filled" Class="mt-2" FullWidth="true">Buscar</MudButton>
+
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <MudAlert Severity="Severity.Error" Class="mt-2">@error</MudAlert>
+            }
+            else if (weather is not null)
+            {
+                @if (isDesktop)
+                {
+                    <MudTable Items="@(new[] { weather })" Elevation="2" Dense="true" Class="mb-2 mt-4">
+                        <HeaderContent>
+                            <MudTh>Cidade</MudTh>
+                            <MudTh>País</MudTh>
+                            <MudTh>Temperatura (°C)</MudTh>
+                            <MudTh>Sensação Térmica (°C)</MudTh>
+                            <MudTh>Umidade (%)</MudTh>
+                            <MudTh>Condição</MudTh>
+                            <MudTh>Descrição</MudTh>
+                            <MudTh>Vento (m/s)</MudTh>
+                            <MudTh>Nebulosidade (%)</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd>@context.City</MudTd>
+                            <MudTd>@context.Country</MudTd>
+                            <MudTd>@context.Temperature</MudTd>
+                            <MudTd>@context.FeelsLike</MudTd>
+                            <MudTd>@context.Humidity</MudTd>
+                            <MudTd>@context.Condition</MudTd>
+                            <MudTd>@context.Description</MudTd>
+                            <MudTd>@context.WindSpeed</MudTd>
+                            <MudTd>@context.Cloudiness</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+                else
+                {
+                    <MudPaper Class="pa-2 mb-2 mt-4" Elevation="1">
+                        <MudText><b>Cidade:</b> @weather.City</MudText>
+                        <MudText><b>País:</b> @weather.Country</MudText>
+                        <MudText><b>Temperatura (°C):</b> @weather.Temperature</MudText>
+                        <MudText><b>Sensação Térmica (°C):</b> @weather.FeelsLike</MudText>
+                        <MudText><b>Umidade (%):</b> @weather.Humidity</MudText>
+                        <MudText><b>Condição:</b> @weather.Condition</MudText>
+                        <MudText><b>Descrição:</b> @weather.Description</MudText>
+                        <MudText><b>Vento (m/s):</b> @weather.WindSpeed</MudText>
+                        <MudText><b>Nebulosidade (%):</b> @weather.Cloudiness</MudText>
+                    </MudPaper>
+                }
+                @if (isLoggedIn)
+                {
+                    <MudButton OnClick="SaveFavoriteAsync" Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Star" FullWidth="true">
+                        Salvar como Favorito
+                    </MudButton>
+                }
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private string city = string.Empty;
+    private string? error;
+    private ClimateData? weather;
+    private bool isLoggedIn = false;
+    private Breakpoint currentBreakpoint = Breakpoint.Xs;
+
+    private bool isDesktop => currentBreakpoint >= Breakpoint.Md;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CheckLogin();
+    }
+
+    private async Task CheckLogin()
+    {
+        var email = await AuthService.GetUserEmailAsync();
+        isLoggedIn = !string.IsNullOrEmpty(email);
+        StateHasChanged();
+    }
+
+    private async Task GetWeatherAsync()
+    {
+        error = null;
+        weather = null;
+
+        if (string.IsNullOrWhiteSpace(city))
+        {
+            error = "Informe o nome da cidade.";
+            return;
+        }
+
+        try
+        {
+            weather = await WeatherService.GetWeatherAsync(city);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task SaveFavoriteAsync()
+    {
+        try
+        {
+            if (weather is null) return;
+
+            var sucesso = await WeatherService.SaveFavoriteAsync(weather);
+            if (!sucesso)
+            {
+                Snackbar.Add("Não foi possível salvar o favorito. Faça login e tente novamente.", Severity.Error);
+                await AuthService.LogoutAsync();
+                await Task.Delay(2000);
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                Snackbar.Add("Favorito salvo com sucesso!", Severity.Success);
+            }
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await AuthService.LogoutAsync();
+            Snackbar.Add("Sessão expirada. Faça login novamente.", Severity.Warning);
+            await Task.Delay(2000);
+            Navigation.NavigateTo("/login");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("Não foi possível salvar o favorito. Faça login e tente novamente. " + ex.Message, Severity.Error);
+        }
+    }
+
+    private Task OnBreakpointChanged(Breakpoint breakpoint)
+    {
+        currentBreakpoint = breakpoint;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+}

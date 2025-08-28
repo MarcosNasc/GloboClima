@@ -1,0 +1,54 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.14.36408.4
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GloboClimaLambda.PublicDataApi", "GloboClimaLambda.PublicDataApi\src\GloboClimaLambda.PublicDataApi\GloboClimaLambda.PublicDataApi.csproj", "{E70E7740-5F64-4CAF-B730-B7732327ED6C}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GloboClimaLambda.FavoriteManager", "GloboClimaLambda.FavoriteManager\src\GloboClimaLambda.FavoriteManager\GloboClimaLambda.FavoriteManager.csproj", "{DB541982-B9AF-4C2D-81B0-6B6C11F69A98}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GloboClima.Blazor", "GloboClima.Blazor\GloboClima.Blazor.csproj", "{E79624FB-04A6-4CF7-9537-3BB7110652BA}"
+EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Itens de Solução", "Itens de Solução", "{380A7511-A354-6D7A-0CC0-8FA1F1BA7B6C}"
+	ProjectSection(SolutionItems) = preProject
+		serverless.template = serverless.template
+	EndProjectSection
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GloboClimaLambda.FavoriteManager.Tests", "GloboClimaLambda.FavoriteManager.Tests\GloboClimaLambda.FavoriteManager.Tests.csproj", "{C427CC4A-15B4-4353-B2D7-DA4FFA9DFCE0}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "GloboClimaLambda.FavoriteManager.IntegrationTests", "GloboClimaLambda.FavoriteManager.IntegrationTests\GloboClimaLambda.FavoriteManager.IntegrationTests.csproj", "{13E367F8-5C12-4AB7-BF20-899C570FE348}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{E70E7740-5F64-4CAF-B730-B7732327ED6C}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E70E7740-5F64-4CAF-B730-B7732327ED6C}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E70E7740-5F64-4CAF-B730-B7732327ED6C}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E70E7740-5F64-4CAF-B730-B7732327ED6C}.Release|Any CPU.Build.0 = Release|Any CPU
+		{DB541982-B9AF-4C2D-81B0-6B6C11F69A98}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{DB541982-B9AF-4C2D-81B0-6B6C11F69A98}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{DB541982-B9AF-4C2D-81B0-6B6C11F69A98}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{DB541982-B9AF-4C2D-81B0-6B6C11F69A98}.Release|Any CPU.Build.0 = Release|Any CPU
+		{E79624FB-04A6-4CF7-9537-3BB7110652BA}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{E79624FB-04A6-4CF7-9537-3BB7110652BA}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{E79624FB-04A6-4CF7-9537-3BB7110652BA}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{E79624FB-04A6-4CF7-9537-3BB7110652BA}.Release|Any CPU.Build.0 = Release|Any CPU
+		{C427CC4A-15B4-4353-B2D7-DA4FFA9DFCE0}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{C427CC4A-15B4-4353-B2D7-DA4FFA9DFCE0}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{C427CC4A-15B4-4353-B2D7-DA4FFA9DFCE0}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{C427CC4A-15B4-4353-B2D7-DA4FFA9DFCE0}.Release|Any CPU.Build.0 = Release|Any CPU
+		{13E367F8-5C12-4AB7-BF20-899C570FE348}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{13E367F8-5C12-4AB7-BF20-899C570FE348}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{13E367F8-5C12-4AB7-BF20-899C570FE348}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{13E367F8-5C12-4AB7-BF20-899C570FE348}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ExtensibilityGlobals) = postSolution
+		SolutionGuid = {8A3F93C6-134C-4B60-B881-0D4B68906D18}
+	EndGlobalSection
+EndGlobal

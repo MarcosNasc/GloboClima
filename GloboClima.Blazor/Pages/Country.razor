@@ -1,0 +1,154 @@
+@page "/pais"
+@using GloboClima.Blazor.Services
+@using GloboClima.Blazor.Models
+@using MudBlazor
+@inject CountryService CountryService
+@inject AuthService AuthService
+@inject ISnackbar Snackbar
+@inject NavigationManager Navigation
+
+<MudBreakpointProvider OnBreakpointChanged="OnBreakpointChanged" />
+
+<MudGrid Justify="Justify.Center" AlignItems="AlignItems.Center" Style="min-height: 80vh;">
+    <MudItem xs="12" sm="8" md="10" lg="10">
+        <MudPaper Class="pa-4 mb-4" Elevation="2">
+            <h3 class="text-center">Consulta Demográfica de País</h3>
+            <MudTextField @bind-Value="name" Label="Digite o nome do país" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Public" Class="mb-2" />
+            <MudButton OnClick="GetCountryAsync" Color="Color.Primary" Variant="Variant.Filled" Class="mt-2" FullWidth="true">Buscar</MudButton>
+
+            @if (!string.IsNullOrEmpty(error))
+            {
+                <MudAlert Severity="Severity.Error" Class="mt-2">@error</MudAlert>
+            }
+            else if (countryInformation is not null)
+            {
+                @if (isDesktop)
+                {
+                    <MudTable Items="@(new[] { countryInformation })" Elevation="2" Dense="true" Class="mb-2 mt-4">
+                        <HeaderContent>
+                            <MudTh>Nome</MudTh>
+                            <MudTh>Capital</MudTh>
+                            <MudTh>Continente</MudTh>
+                            <MudTh>Região</MudTh>
+                            <MudTh>População</MudTh>
+                            <MudTh>Área (km²)</MudTh>
+                            <MudTh>Idiomas</MudTh>
+                            <MudTh>Moedas</MudTh>
+                        </HeaderContent>
+                        <RowTemplate>
+                            <MudTd>@context.Name</MudTd>
+                            <MudTd>@context.Capital</MudTd>
+                            <MudTd>@context.Continent</MudTd>
+                            <MudTd>@context.Region</MudTd>
+                            <MudTd>@context.Population</MudTd>
+                            <MudTd>@context.Area</MudTd>
+                            <MudTd>@string.Join(", ", @context.Languages ?? new())</MudTd>
+                            <MudTd>@string.Join(", ", @context.Currencies ?? new())</MudTd>
+                        </RowTemplate>
+                    </MudTable>
+                }
+                else
+                {
+                    <MudPaper Class="pa-2 mb-2 mt-4" Elevation="1">
+                        <MudText><b>Nome:</b> @countryInformation.Name</MudText>
+                        <MudText><b>Capital:</b> @countryInformation.Capital</MudText>
+                        <MudText><b>Continente:</b> @countryInformation.Continent</MudText>
+                        <MudText><b>Região:</b> @countryInformation.Region</MudText>
+                        <MudText><b>População:</b> @countryInformation.Population</MudText>
+                        <MudText><b>Área (km²):</b> @countryInformation.Area</MudText>
+                        <MudText><b>Idiomas:</b> @string.Join(", ", countryInformation.Languages ?? new())</MudText>
+                        <MudText><b>Moedas:</b> @string.Join(", ", countryInformation.Currencies ?? new())</MudText>
+                    </MudPaper>
+                }
+                @if (isLoggedIn)
+                {
+                    <MudButton OnClick="SaveFavoriteAsync" Color="Color.Success" Variant="Variant.Filled" StartIcon="@Icons.Material.Filled.Star" FullWidth="true">
+                        Salvar como Favorito
+                    </MudButton>
+                }
+            }
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private string name = string.Empty;
+    private string? error;
+    private DemographicinformationDatal? countryInformation;
+    private bool isLoggedIn = false;
+    private Breakpoint currentBreakpoint = Breakpoint.Xs;
+
+    private bool isDesktop => currentBreakpoint >= Breakpoint.Md;
+
+    protected override async Task OnInitializedAsync()
+    {
+        await CheckLogin();
+    }
+
+    private async Task CheckLogin()
+    {
+        var email = await AuthService.GetUserEmailAsync();
+        isLoggedIn = !string.IsNullOrEmpty(email);
+        StateHasChanged();
+    }
+
+    private async Task GetCountryAsync()
+    {
+        error = null;
+        countryInformation = null;
+
+        if (string.IsNullOrWhiteSpace(name))
+        {
+            error = "Informe o nome do país.";
+            return;
+        }
+
+        try
+        {
+            countryInformation = await CountryService.GetCountryAsync(name);
+        }
+        catch (Exception ex)
+        {
+            error = ex.Message;
+        }
+    }
+
+    private async Task SaveFavoriteAsync()
+    {
+        try
+        {
+            if (countryInformation is null) return;
+
+            var success = await CountryService.SaveFavoriteAsync(countryInformation);
+            if (!success)
+            {
+                Snackbar.Add("Não foi possível salvar o favorito. Faça login e tente novamente.", Severity.Error);
+                await AuthService.LogoutAsync();
+                await Task.Delay(2000);
+                Navigation.NavigateTo("/login");
+            }
+            else
+            {
+                Snackbar.Add("Favorito salvo com sucesso!", Severity.Success);
+            }
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await AuthService.LogoutAsync();
+            Snackbar.Add("Sessão expirada. Faça login novamente.", Severity.Warning);
+            await Task.Delay(2000);
+            Navigation.NavigateTo("/login");
+        }
+        catch (Exception ex)
+        {
+            Snackbar.Add("Não foi possível salvar o favorito. Faça login e tente novamente. " + ex.Message, Severity.Error);
+        }
+    }
+
+    private Task OnBreakpointChanged(Breakpoint breakpoint)
+    {
+        currentBreakpoint = breakpoint;
+        StateHasChanged();
+        return Task.CompletedTask;
+    }
+}

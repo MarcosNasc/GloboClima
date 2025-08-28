@@ -1,0 +1,160 @@
+{
+  "AWSTemplateFormatVersion": "2010-09-09",
+  "Transform": "AWS::Serverless-2016-10-31",
+  "Description": "Infraestrutura unificada para GloboClimaLambda: FavoriteManager e PublicDataApi.",
+  "Parameters": {},
+  "Conditions": {},
+  "Resources": {
+    "MyHttpApi": {
+      "Type": "AWS::Serverless::HttpApi",
+      "Properties": {
+        "StageName": "Dev"
+      }
+    },
+    "FavoriteManagerFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "Handler": "GloboClimaLambda.FavoriteManager",
+        "Runtime": "dotnet8",
+        "CodeUri": "s3://globoclimalambda-favoritemanager-bucket/GloboClimaLambda.FavoriteManager/GloboClimaLambda.FavoriteManager.zip",
+        "MemorySize": 512,
+        "Timeout": 30,
+        "Role": null,
+        "Policies": [
+          {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "dynamodb:GetItem",
+                  "dynamodb:PutItem",
+                  "dynamodb:UpdateItem",
+                  "dynamodb:DeleteItem",
+                  "dynamodb:Query",
+                  "dynamodb:Scan"
+                ],
+                "Resource": [
+                  "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/User",
+                  "arn:aws:dynamodb:${AWS::Region}:${AWS::AccountId}:table/Favorite"
+                ]
+              },
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "logs:CreateLogGroup",
+                  "logs:CreateLogStream",
+                  "logs:PutLogEvents"
+                ],
+                "Resource": "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*"
+              }
+            ]
+          }
+        ],
+        "Events": {
+          "FavoritesProxy": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "MyHttpApi" },
+              "Path": "/Favorites/{proxy+}",
+              "Method": "ANY"
+            }
+          },
+          "FavoritesRoot": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "MyHttpApi" },
+              "Path": "/Favorites",
+              "Method": "ANY"
+            }
+          },
+          "UserProxy": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "MyHttpApi" },
+              "Path": "/User/{proxy+}",
+              "Method": "ANY"
+            }
+          },
+          "UserRoot": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "MyHttpApi" },
+              "Path": "/User",
+              "Method": "ANY"
+            }
+          }
+        }
+      }
+    },
+    "PublicDataApiFunction": {
+      "Type": "AWS::Serverless::Function",
+      "Properties": {
+        "Handler": "GloboClimaLambda.PublicDataApi",
+        "Runtime": "dotnet8",
+        "CodeUri": "s3://globoclimalambda-publicdataapi-bucket/GloboClimaLambda.PublicDataApi/GloboClimaLambda.PublicDataApi.zip",
+        "MemorySize": 512,
+        "Timeout": 30,
+        "Role": null,
+        "Policies": [
+          {
+            "Version": "2012-10-17",
+            "Statement": [
+              {
+                "Effect": "Allow",
+                "Action": [
+                  "logs:CreateLogGroup",
+                  "logs:CreateLogStream",
+                  "logs:PutLogEvents"
+                ],
+                "Resource": "arn:aws:logs:${AWS::Region}:${AWS::AccountId}:log-group:/aws/lambda/*"
+              }
+            ]
+          }
+        ],
+        "Events": {
+          "CountryProxy": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "MyHttpApi" },
+              "Path": "/Country/{proxy+}",
+              "Method": "ANY"
+            }
+          },
+          "CountryRoot": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "MyHttpApi" },
+              "Path": "/Country",
+              "Method": "ANY"
+            }
+          },
+          "WeatherProxy": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "MyHttpApi" },
+              "Path": "/Weather/{proxy+}",
+              "Method": "ANY"
+            }
+          },
+          "WeatherRoot": {
+            "Type": "HttpApi",
+            "Properties": {
+              "ApiId": { "Ref": "MyHttpApi" },
+              "Path": "/Weather",
+              "Method": "ANY"
+            }
+          }
+        }
+      }
+    }
+  },
+  "Outputs": {
+    "ApiURL": {
+      "Description": "API endpoint URL for Dev environment",
+      "Value": {
+        "Fn::Sub": "https://${MyHttpApi}.execute-api.${AWS::Region}.amazonaws.com/Dev/"
+      }
+    }
+  }
+}

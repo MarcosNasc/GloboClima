@@ -1,0 +1,151 @@
+﻿@page "/favoritos"
+@using GloboClima.Blazor.Components
+@using GloboClima.Blazor.Services
+@using GloboClima.Blazor.Models
+@using MudBlazor
+@inject FavoriteService FavoriteService
+@inject AuthService AuthService
+@inject ISnackbar Snackbar
+@inject IDialogService DialogService
+@inject NavigationManager Navigation
+
+<MudPaper Class="pa-4">
+    <MudStack Spacing="2">
+        <MudText Typo="Typo.h5">Meus Favoritos</MudText>
+        <MudSelect T="string" Label="Tipo de Favorito" @bind-Value="selectedType" Dense>
+            <MudSelectItem Value="@("all")">Todos</MudSelectItem>
+            @foreach (var type in favoriteTypes)
+            {
+                <MudSelectItem Value="@type">@type</MudSelectItem>
+            }
+        </MudSelect>
+        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="LoadFavorites">Buscar</MudButton>
+    </MudStack>
+
+    <MudHidden Breakpoint="Breakpoint.SmAndDown">
+        <MudTable Items="favorites" Dense="true" Hover="true" Class="mt-4">
+            <HeaderContent>
+                <MudTh>Tipo</MudTh>
+                <MudTh>Chave</MudTh>
+                <MudTh>Data</MudTh>
+                <MudTh>Criado em</MudTh>
+                <MudTh>Ações</MudTh>
+            </HeaderContent>
+            <RowTemplate>
+                <MudTd DataLabel="Tipo">@context.FavoriteType</MudTd>
+                <MudTd DataLabel="Chave">@context.FavoriteKey</MudTd>
+                <MudTd DataLabel="Data">@context.Data</MudTd>
+                <MudTd DataLabel="Criado em">@context.CreatedAt.ToString("g")</MudTd>
+                <MudTd>
+                    <MudIconButton Icon="@Icons.Material.Filled.Delete" Color="Color.Error" OnClick="@(() => DeleteFavoriteAsync(context))" />
+                </MudTd>
+            </RowTemplate>
+        </MudTable>
+    </MudHidden>
+
+    <MudHidden Breakpoint="Breakpoint.MdAndUp">
+        <MudGrid>
+            @foreach (var fav in favorites)
+            {
+                <MudItem xs="12">
+                    <MudPaper Class="pa-2 mb-2">
+                        <MudText Typo="Typo.subtitle2"><b>Tipo:</b> @fav.FavoriteType</MudText>
+                        <MudText Typo="Typo.subtitle2"><b>Chave:</b> @fav.FavoriteKey</MudText>
+                        <MudText Typo="Typo.subtitle2"><b>Data:</b> @fav.Data</MudText>
+                        <MudText Typo="Typo.subtitle2"><b>Criado em:</b> @fav.CreatedAt.ToString("g")</MudText>
+                        <MudButton 
+                            Color="Color.Error"
+                            Variant="Variant.Filled"
+                            StartIcon="@Icons.Material.Filled.Delete"
+                            FullWidth="true"
+                            OnClick="@(() => DeleteFavoriteAsync(fav))"
+                            Class="mt-2">
+                            Remover
+                        </MudButton>
+                    </MudPaper>
+                </MudItem>
+            }
+        </MudGrid>
+    </MudHidden>
+</MudPaper>
+
+@code {
+    private List<FavoriteViewModel> favorites = new();
+    private List<string> favoriteTypes = new();
+    private string selectedType = "all";
+
+    protected override async Task OnInitializedAsync()
+    {
+        await LoadFavoriteTypes();
+        await LoadFavorites();
+    }
+
+    private async Task LoadFavoriteTypes()
+    {
+        favoriteTypes = new List<string> { "clima", "pais" };
+    }
+
+    private async Task LoadFavorites()
+    {
+        var userId = await AuthService.GetUserIdAsync();
+        if (string.IsNullOrEmpty(userId))
+        {
+            favorites = new();
+            return;
+        }
+        var filter = selectedType == "all" ? null : selectedType;
+        try
+        {
+            favorites = await FavoriteService.GetUserFavoritesAsync(userId, filter);
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            await AuthService.LogoutAsync();
+            Snackbar.Add("Sessão expirada. Faça login novamente.", Severity.Warning);
+            await Task.Delay(2000);
+            Navigation.NavigateTo("/login");
+        }
+    }
+
+    private async Task DeleteFavoriteAsync(FavoriteViewModel favorite)
+    {
+        var parameters = new DialogParameters<ConfirmDialog>
+        {
+            { x => x.ContentText, "Tem certeza que deseja remover este favorito?" },
+            { x => x.ButtonText, "Remover" },
+            { x => x.Color, Color.Error }
+        };
+
+        var options = new DialogOptions() { CloseButton = true, MaxWidth = MaxWidth.Small, FullWidth = true };
+
+        var dialog = await DialogService.ShowAsync<ConfirmDialog>("Confirmação", parameters, options);
+        var result = await dialog.Result;
+
+        if (!result.Canceled && result.Data is true)
+        {
+            try
+            {
+                var success = await FavoriteService.DeleteFavoriteAsync(favorite.UserId, favorite.FavoriteType, favorite.Id);
+                if (!success)
+                {
+                    Snackbar.Add("Não foi possível deletar o favorito. Faça login e tente novamente.", Severity.Error);
+                    await AuthService.LogoutAsync();
+                    await Task.Delay(2000);
+                    Navigation.NavigateTo("/login");
+                }
+                else
+                {
+                    await LoadFavorites();
+                    StateHasChanged();
+                }
+            }
+            catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+            {
+                await AuthService.LogoutAsync();
+                Snackbar.Add("Sessão expirada. Faça login novamente.", Severity.Warning);
+                await Task.Delay(2000);
+                Navigation.NavigateTo("/login");
+            }
+        }
+    }
+}

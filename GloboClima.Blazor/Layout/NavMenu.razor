@@ -1,0 +1,55 @@
+﻿@using GloboClima.Blazor.Services
+@using MudBlazor
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+
+<MudDrawer @bind-Open="Open" Variant="DrawerVariant.Responsive" Elevation="1" Class="mud-width-250">
+    <MudDrawerHeader>
+        <MudText Typo="Typo.h6" Class="ml-2">GloboClima</MudText>
+    </MudDrawerHeader>
+    <MudNavMenu>
+        <MudNavLink Icon="@Icons.Material.Filled.Cloud" OnClick="@(() => CloseMenuAndNavigate("/"))">Clima</MudNavLink>
+        <MudNavLink Icon="@Icons.Material.Filled.Public" OnClick="@(() => CloseMenuAndNavigate("pais"))">País</MudNavLink>
+        @if (isLoggedIn)
+        {
+            <MudNavLink Icon="@Icons.Material.Filled.Favorite" OnClick="@(() => CloseMenuAndNavigate("favoritos"))">Favoritos</MudNavLink>
+        }
+    </MudNavMenu>
+</MudDrawer>
+
+@code {
+    [Parameter] public bool Open { get; set; }
+    [Parameter] public EventCallback<bool> OpenChanged { get; set; }
+
+    private bool isLoggedIn;
+
+    protected override async Task OnInitializedAsync()
+    {
+        var email = await AuthService.GetUserEmailAsync();
+        isLoggedIn = !string.IsNullOrEmpty(email);
+        AuthService.AuthStateChanged += OnAuthStateChanged;
+    }
+
+    private async void OnAuthStateChanged()
+    {
+        var email = await AuthService.GetUserEmailAsync();
+        isLoggedIn = !string.IsNullOrEmpty(email);
+        StateHasChanged();
+    }
+
+    public void Dispose()
+    {
+        AuthService.AuthStateChanged -= OnAuthStateChanged;
+    }
+
+    private async Task CloseMenuAndNavigate(string href)
+    {
+        if (OpenChanged.HasDelegate)
+            await OpenChanged.InvokeAsync(false);
+
+        await InvokeAsync(StateHasChanged);
+        await Task.Delay(300);
+
+        Navigation.NavigateTo(href);
+    }
+}

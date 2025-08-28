@@ -1,0 +1,54 @@
+﻿@page "/Register"
+@using GloboClima.Blazor.Services
+@using MudBlazor
+@inject AuthService AuthService
+@inject NavigationManager Navigation
+@inject ISnackbar Snackbar
+
+<MudGrid Justify="Justify.Center" AlignItems="AlignItems.Center" Style="min-height: 80vh;">
+    <MudItem xs="12" sm="8" md="10" lg="10">
+        <MudPaper Class="pa-4 mb-4" Elevation="2">
+            <h3 class="text-center">Cadastro</h3>
+            <MudTextField @bind-Value="name" Label="Nome" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Person" Class="mb-2" />
+            <MudTextField @bind-Value="email" Label="Email" Variant="Variant.Outlined" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Email" Class="mb-2" />
+            <MudTextField @bind-Value="password" Label="Senha" Variant="Variant.Outlined" InputType="InputType.Password" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Lock" Class="mb-2" />
+            <MudTextField @bind-Value="confirmPassword" Label="Confirmar Senha" Variant="Variant.Outlined" InputType="InputType.Password" Adornment="Adornment.Start" AdornmentIcon="@Icons.Material.Filled.Lock" Class="mb-2" />
+            <MudButton OnClick="RegisterAsync" Color="Color.Primary" Variant="Variant.Filled" Class="mt-2" FullWidth="true">Registrar</MudButton>
+            <MudButton OnClick="@(() => Navigation.NavigateTo("/Login"))" Variant="Variant.Text" Class="mt-2" FullWidth="true">Já tem conta? Entrar</MudButton>
+        </MudPaper>
+    </MudItem>
+</MudGrid>
+
+@code {
+    private string name = "";
+    private string email = "";
+    private string password = "";
+    private string confirmPassword = "";
+
+    private async Task RegisterAsync()
+    {
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        {
+            Snackbar.Add("Preencha todos os campos.", Severity.Error);
+            return;
+        }
+
+        if (password != confirmPassword)
+        {
+            Snackbar.Add("As senhas informadas não coincidem.", Severity.Error);
+            return;
+        }
+
+        var registered = await AuthService.RegisterAsync(name, email, password);
+        if (registered)
+        {
+            Snackbar.Add("Cadastro realizado com sucesso! Você já pode fazer login.", Severity.Success);
+            await Task.Delay(2000);
+            Navigation.NavigateTo("/Login");
+        }
+        else
+        {
+            Snackbar.Add("Não foi possível realizar o cadastro. Verifique se o e-mail já está cadastrado.", Severity.Error);
+        }
+    }
+}
