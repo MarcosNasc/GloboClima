@@ -1,5 +1,4 @@
-# GloboClima - Arquitetura da Solução
-
+# GloboClima
 
 ## Visão Geral
 
@@ -9,6 +8,7 @@ A solução GloboClima é composta por três projetos principais, organizados em
 - **GloboClimaLambda.PublicDataApi**: Serviço dedicado ao consumo de APIs públicas (OpenWeatherMap e REST Countries), expondo endpoints RESTful para consulta de clima e informações de países.
 - **GloboClima.Blazor**: Frontend responsivo desenvolvido em Blazor WebAssembly, que consome os dois serviços backend para exibir dados e permitir o gerenciamento de favoritos.
 
+#  Arquitetura da Solução
 ![Diagrama da Arquitetura](diagram.png)
 ---
 
@@ -50,7 +50,7 @@ A solução GloboClima é composta por três projetos principais, organizados em
 - **Configuração via Options Pattern:** Uso de `IOptions<T>` para chaves de API e configurações externas
 - **Cache em memória:** Implementado com `IMemoryCache` para otimizar chamadas a APIs públicas
 - **Logging estruturado:** Uso de `ILogger` para rastreabilidade e integração com CloudWatch
-- **Organização do DI:** Métodos de extensão em `DependencyInjection.cs` para serviços, handlers, repositórios, Swagger, CORS, JWT, etc.
+- **Organização do DI:** Métodos de extensão em `ApplicationConfig.cs` para serviços, handlers, repositórios, Swagger, CORS, JWT, etc.
 
 ### GloboClimaLambda.PublicDataApi (.NET 8)
 - **Consumo de APIs Públicas:**
@@ -130,6 +130,17 @@ A solução GloboClima é composta por três projetos principais, organizados em
 - **Facilidade de manutenção**: Separação clara de responsabilidades e código desacoplado.
 
 ---
+## Aplicação
+## Consulta de Clima por Cidade
+![alt text](consulta-clima.png)
+## Consulta Demográfica de País
+![alt text](consulta-pais.png)
+## Meus Favoritos
+![alt text](meus-favoritos.png)
+## Autenticação
+![alt text](login.png)
+## Cadastro de Usuário
+![alt text](cadastro.png)
 
 ## Resumo
 
